@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>{{TITLE}}</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Live voice rooms with strangers. No profile. Pick 3 topics and drop in.">
+<meta name="theme-color" content="#ffc629">
+<meta property="og:title" content="{{TITLE}}"><meta property="og:description" content="Live voice rooms with strangers. No profile. Pick 3 topics and drop in.">
+<meta property="og:image" content="{{ORIGIN}}/card.png"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/icon.svg"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@500;800&family=Figtree:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="/style.css"></head><body>
+<main id="home">
+ <header><b>Drift</b><button id="own">Start a room</button></header>
+ <section id="hero">
+  <div id="crowd" aria-hidden="true"></div>
+  <h1>Drop in on strangers talking</h1>
+  <p>No profile. Pick 3 topics and you're in a live voice room.</p>
+ </section>
+ <section id="choose">
+  <div id="topics" role="group" aria-label="Topics"></div>
+  <button id="go" class="solid" disabled>Pick 3 topics</button>
+ </section>
+ <section id="live"><h2>Live now</h2><div id="list" class="cards"></div><p id="none">No rooms are live yet. Start the first one.</p></section>
+ <section id="tonight"><p id="clock"></p><h2 id="nq"></h2><button id="q" hidden>Join the room</button></section>
+ <footer class="note">For adults 18 and over. Audio isn't recorded by Drift. <a href="/rules">Rules and privacy</a></footer>
+</main>
+
+<main id="room" hidden>
+ <div id="top"><button id="back">Leave</button><span><button id="snd" aria-pressed="true">Sound on</button><button id="rep">Report</button></span></div>
+ <div id="what"><p id="meta"></p><h2 id="title" tabindex="-1"></h2></div>
+ <div id="stage"></div>
+ <div id="hands" hidden></div>
+ <div id="side">
+  <div id="life"><div><span id="left"></span><button id="keep">Keep it alive</button></div><div id="bar"><i></i></div></div>
+  <div id="ctl"><button id="mic">Ask for the mic</button><button id="share">Share room</button><button id="next">Next room</button></div>
+  <section id="more"><h3>Other live rooms</h3><div id="list2" class="cards"></div><p id="none2">This is the only live room right now.</p></section>
+ </div>
+</main>
+<div id="toast" role="status" hidden></div>
+<div id="net" role="status" hidden>Reconnecting…</div>
+
+<dialog id="dAge"><div class="in"><h3>Before you drop in</h3><p>You'll hear real strangers, live. Be decent, don't share private details, and don't record anyone.</p><button class="solid" id="ageok">I'm 18 or older, and I agree</button><button data-x>Not now</button><a href="/rules" target="_blank" rel="noopener">Read the rules</a></div></dialog>
+<dialog id="dOwn"><form><h3>Start a room</h3><p id="ownwhy" hidden></p><label for="rt">What are you talking about?</label><input id="rt" maxlength="60" minlength="3" required autocomplete="off" placeholder="Is it ever okay to ghost someone?"><label for="rk">Topic</label><select id="rk"></select><button class="solid" id="golive">Turn on my mic and go live</button><button type="button" data-x>Cancel</button></form></dialog>
+<dialog id="dUp"><div class="in"><h3>You're up</h3><p>Everyone in the room will hear you once you go live.</p><button class="solid" id="upok">Turn on my mic and go live</button><button id="upno">Not now</button></div></dialog>
+<dialog id="dRep"><form><h3>Report someone</h3><label for="who">Who?</label><select id="who"></select><label for="why">What's wrong?</label><select id="why"><option>Harassment or hate</option><option>Sexual content</option><option>Sounds under 18</option><option>Spam or a scam</option></select><button class="solid">Report and leave</button><button type="button" data-x>Cancel</button></form></dialog>
+<dialog id="dMan"><div class="in"><h3 id="manname"></h3><button class="solid" id="kick">Remove from room</button><button data-x>Cancel</button></div></dialog>
+<dialog id="dShare"><div class="in"><h3>Share this room</h3><input id="surl" readonly aria-label="Room link"><button class="solid" id="copy">Copy link</button><a class="btn" id="tw" target="_blank" rel="noopener">Post on X</a><button data-x>Close</button></div></dialog>
+<script src="/app.js"></script>
+</body></html>

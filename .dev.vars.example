@@ -1,0 +1,2 @@
+# Copy to .dev.vars for "npm run dev". That file is ignored by Git.
+ADMIN_KEY=choose-something
