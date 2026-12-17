@@ -117,6 +117,7 @@ const getMic = async () => {
     const p = audio(); session('play-and-record');
     const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
     try { await p; } catch { stream.getTracks().forEach(t => t.stop()); return false; }
+    ctx.resume().catch(() => {}); // iPhones can pause sound while they ask for the mic
     const src = ctx.createMediaStreamSource(stream), node = new AudioWorkletNode(ctx, 'mic', { numberOfOutputs: 0 });
     node.port.onmessage = ({ data }) => { if (!live() || ws.readyState !== 1 || ws.bufferedAmount > 16000) return; if (data.loud) { loudMe = performance.now(); lvlMe = data.lvl; } ws.send(data.a); };
     src.connect(node); mic = { stream, src, node };
@@ -154,7 +155,7 @@ const drawRoom = () => {
   const r = cur, y = r.you;
   $('meta').textContent = `${r.nightly ? "Tonight's question" : T[r.topic][0]}, ${r.n} ${r.n === 1 ? 'person' : 'people'} here`;
   const key = JSON.stringify([r.speakers, y.host]);
-  if (key !== stageKey) { stageKey = key; const n = r.speakers.length; const st = $('stage').style, c = n === 4 ? 2 : Math.min(3, n || 1); st.setProperty('--c', c); st.setProperty('--r', Math.ceil(n / c)); st.setProperty('--d', n === 4 || n > 6 ? 4 : c);
+  if (key !== stageKey) { stageKey = key; const n = r.speakers.length; const st = $('stage').style, c = n === 4 ? 2 : Math.min(3, n || 1); st.setProperty('--c', c); st.setProperty('--r', Math.ceil(n / c)); st.setProperty('--d', n === 4 || n > 6 ? 4 : c); st.setProperty('--l', Math.min(6, n || 1)); st.setProperty('--lr', Math.ceil(n / 6));
     put($('stage'), r.speakers.map(s => { const me = s.pid === y.pid, man = y.host && !me;
       return `<figure data-slot="${s.slot}" class="${s.muted ? 'off sleepy' : 'smile'}${man ? ' man' : ''}" ${man ? `data-pid="${s.pid}" tabindex="0" role="button" aria-label="Manage ${esc(s.name)}"` : ''}>${art(s.face)}<figcaption>${esc(s.name).replace(/([a-z])(?=[A-Z\d])/g, '$1<wbr>')}${me ? ' (you)' : ''}${s.muted ? ', muted' : s.host ? ', host' : ''}</figcaption></figure>`; }).join('') || '<p class="empty">Nobody is talking yet. Unmute and start it off.</p>'); }
   $('mic').textContent = live() ? 'Mute' : y.hand ? 'Leave the line' : 'Unmute'; $('mic').classList.toggle('live', live());
@@ -227,4 +228,5 @@ addEventListener('pointerup', wake); // phones pause sound after a call or Siri.
 addEventListener('pagehide', () => { quiet('bye'); micOff(); });
 setInterval(tick, 1000); setInterval(quiet, 25000, 'ping'); setInterval(drawNight, 15000);
 drawPicks(); drawLists(); connect();
+if (!self.HTMLDialogElement || !self.AudioWorkletNode) { say('This browser is too old for live rooms. Update your phone or browser.'); clearTimeout(say.t); }
 }
