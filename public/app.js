@@ -63,7 +63,7 @@ const connect = () => {
     if (typeof data !== 'string') { if (++got % 100 === 0) quiet('got', { n: got }); const b = new Uint8Array(data); if (cur && player) player.port.postMessage({ slot: b[0], a: b.subarray(1) }); return; }
     const m = JSON.parse(data); on[m.t]?.(m);
   };
-  ws.onclose = e => { if (me !== ws) return; if (e.code === 4001) { micOff(); $('net').textContent = 'Drift is open in another tab.'; $('net').hidden = false; return; } $('net').hidden = false; retry = setTimeout(connect, wait * (.5 + Math.random())); wait = Math.min(wait * 2, 8000); };
+  ws.onclose = e => { if (me !== ws) return; if (e.code === 4001) { micOff(); $('net').textContent = 'Drifty is open in another tab.'; $('net').hidden = false; return; } $('net').hidden = false; retry = setTimeout(connect, wait * (.5 + Math.random())); wait = Math.min(wait * 2, 8000); };
 };
 const busiest = (a, b) => b.n - a.n;
 let settle = null, wanted = '', viaLink = false;
@@ -112,7 +112,7 @@ const micOn = () => mic ? Promise.resolve(true) : asking ||= getMic().finally(()
 const ready = async () => { if (mic) return; const ok = await micOn(); if (!ok) return; if (!cur && !wanted) return micOff(); mic.stream.getTracks()[0].enabled = !!live(); tip = true; hint(); };
 let tip = false; const hint = () => { if (tip && cur) { tip = false; if (!live()) say('Your mic is ready. Tap Unmute to talk.'); } };
 const getMic = async () => {
-  if (!navigator.mediaDevices?.getUserMedia) { say('Open Drift in Chrome or Safari to use your mic.'); return false; }
+  if (!navigator.mediaDevices?.getUserMedia) { say('Open Drifty in Chrome or Safari to use your mic.'); return false; }
   try {
     const p = audio(); session('play-and-record');
     const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
@@ -173,7 +173,7 @@ const enter = () => { const r = cur, [, b, i] = T[r.topic], bg = r.nightly ? '#f
   $('home').hidden = true; $('room').hidden = false; $('title').textContent = r.title; $('title').focus({ preventScroll: true }); scrollTo(0, 0);
   document.title = r.title; history[location.pathname === '/' ? 'pushState' : 'replaceState'](null, '', '/r/' + r.id); drawLists(); };
 const home = () => { $('room').hidden = true; $('home').hidden = false; document.body.style.background = document.body.style.color = ''; document.querySelector('[name=theme-color]').content = '#ffc629';
-  document.querySelectorAll('dialog[open]').forEach(d => d.close()); document.title = 'Drift'; if (location.pathname !== '/') history.replaceState(null, '', '/'); player?.port.postMessage({ clear: 1 }); lock?.release().catch(() => {}); lock = null; drawLists(); scrollTo(0, 0); };
+  document.querySelectorAll('dialog[open]').forEach(d => d.close()); document.title = 'Drifty'; if (location.pathname !== '/') history.replaceState(null, '', '/'); player?.port.postMessage({ clear: 1 }); lock?.release().catch(() => {}); lock = null; drawLists(); scrollTo(0, 0); };
 const quit = () => { micOff(); wanted = ''; op('leave'); cur = null; home(); };
 
 // ---------- actions ----------
@@ -210,7 +210,7 @@ $('stage').onclick = manage; $('stage').onkeydown = e => { if (e.key === 'Enter'
 $('kick').onclick = () => { op('remove', { pid: man }); $('dMan').close(); };
 $('rep').onclick = () => { $('who').innerHTML = targets().map(s => `<option value="${s.pid}">${esc(s.name)}</option>`).join(''); $('dRep').showModal(); };
 $('dRep').querySelector('form').onsubmit = e => { e.preventDefault(); op('report', { pid: $('who').value, reason: $('why').value }); quit(); say('Reported. Thank you for speaking up.'); };
-$('share').onclick = () => { const u = location.origin + '/r/' + cur.id; $('surl').value = u; $('tw').href = 'https://twitter.com/intent/tweet?text=' + encodeURIComponent(`"${cur.title}" Strangers, live right now. No profile needed.`) + '&url=' + encodeURIComponent(u);
+$('share').onclick = () => { const u = location.origin + '/r/' + cur.id; $('surl').value = u; $('tw').href = 'https://twitter.com/intent/tweet?text=' + encodeURIComponent(`"${cur.title}" Strangers, live right now on Drifty. No profile needed.`) + '&url=' + encodeURIComponent(u);
   if (navigator.share && matchMedia('(pointer:coarse)').matches) navigator.share({ title: cur.title, url: u }).catch(e => e.name !== 'AbortError' && $('dShare').showModal()); else $('dShare').showModal(); };
 $('copy').onclick = async () => { try { await navigator.clipboard.writeText($('surl').value); $('dShare').close(); say('Link copied.'); } catch { $('surl').select(); } };
 document.addEventListener('click', e => { if ('x' in e.target.dataset) e.target.closest('dialog').close(); });

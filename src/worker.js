@@ -1,4 +1,4 @@
-// The Cloudflare side of Drift. Files in public/ are served by Cloudflare itself.
+// The Cloudflare side of Drifty. Files in public/ are served by Cloudflare itself.
 // Everything else lands here. One Durable Object holds all live rooms.
 import { createHub } from './hub.js';
 
@@ -30,7 +30,7 @@ export default {
     if (file === '/index.html') {
       let title = ''; // a shared link shows the room's title on X. The page must still open if that lookup fails.
       if (room) try { title = await (await hub().fetch(new Request(url.origin + '/title/' + room[1]))).text(); } catch {}
-      html = html.replaceAll('{{ORIGIN}}', () => esc(url.origin)).replaceAll('{{TITLE}}', () => esc(title || 'Drift: drop in on strangers talking'));
+      html = html.replaceAll('{{ORIGIN}}', () => esc(url.origin)).replaceAll('{{TITLE}}', () => esc(title || 'Drifty: drop in on strangers talking'));
     }
     return new Response(req.method === 'HEAD' ? null : html, { headers: { ...SECURITY, 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' } });
   }

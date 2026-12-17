@@ -1,11 +1,11 @@
-# Drift
+# Drifty
 
 Live voice rooms with strangers. No profiles. Runs on Cloudflare Workers.
 
 ## Put it online
 
 1. In the Cloudflare dashboard open **Workers & Pages**, choose **Create application**, then **Import a repository**, and pick this one.
-2. Keep the name `drift` (it must match `name` in `wrangler.jsonc`). Leave the build command empty. The deploy command is `npx wrangler deploy`.
+2. Keep the name `drift` (it must match `name` in `wrangler.jsonc`). The site is called Drifty, but renaming the Worker would change its address. Leave the build command empty. The deploy command is `npx wrangler deploy`.
 3. Choose **Save and Deploy**. Your address ends in `workers.dev`.
 4. Open the Worker's **Settings**, then **Variables and Secrets**. Add a **Secret** called `ADMIN_KEY` with a long random password. Without it, `/admin` stays locked.
 5. Open the site on two phones. Start a room on one and join it on the other.

@@ -42,7 +42,7 @@ test('bad input never takes the site down', async () => {
 test('pages, headers and link previews', async () => {
   const s = await site(), u = `http://127.0.0.1:${s.port}`, h = await host(s, {}, 'Cats <b> & "dogs"');
   const page = await fetch(u + '/r/' + h.room.id), html = await page.text();
-  assert.ok(html.includes('og:title" content="Cats &#60;b&#62; &#38; &#34;dogs&#34;"')); assert.ok(html.includes(u + '/card.png')); assert.ok(!html.includes('{{'));
+  assert.ok(html.includes('og:title" content="Cats &#60;b&#62; &#38; &#34;dogs&#34;"')); assert.ok(html.includes(u + '/card.png?v=2')); assert.ok(!html.includes('{{'));
   assert.ok(page.headers.get('content-security-policy'));
   for (const [p, c] of [['/', 200], ['/rules', 200], ['/admin', 200], ['/app.js', 200], ['/r/00000000', 200], ['/nope', 404], ['/constructor', 404]]) assert.equal((await fetch(u + p)).status, c, p);
   await assert.rejects(new Promise((r, j) => { const w = new WebSocket(u.replace('http', 'ws') + '/live', { origin: 'https://evil.example' }); w.on('open', r); w.on('error', j); }));

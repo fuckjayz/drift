@@ -1,4 +1,4 @@
-// The live part of Drift: every room, every connection and all moderation.
+// The live part of Drifty: every room, every connection and all moderation.
 // It knows nothing about Cloudflare. worker.js hands it connections and storage.
 // Voice goes browser -> here -> listeners, so strangers never see each other's IP address. It is never stored.
 import crypto from 'node:crypto';
@@ -235,7 +235,7 @@ export function createHub({ adminKey = '', tz = 'Asia/Dubai', nightHour = 22, ro
           if (!m || typeof m !== 'object') return;
           if (m.op === 'hello') return hello(m);
           if (!mine() || !Object.hasOwn(ops, m.op)) return;
-          if (m.op !== 'ping' && banned(s)) { leave(s); return send(s, { t: 'left', why: "You can't use Drift right now because of reports against you." }); }
+          if (m.op !== 'ping' && banned(s)) { leave(s); return send(s, { t: 'left', why: "You can't use Drifty right now because of reports against you." }); }
           ops[m.op](s, m);
         } catch (e) { log('error', { message: String(e && e.stack || e) }); }
       },

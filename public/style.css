@@ -17,7 +17,7 @@ button:disabled{cursor:default;opacity:.6}
 
 #home{min-height:100dvh;display:flex;flex-direction:column;max-width:1240px;margin:auto;gap:20px;padding:calc(18px + env(safe-area-inset-top,0px)) var(--gr) calc(22px + env(safe-area-inset-bottom,0px)) var(--gl)}
 #home header{display:flex;justify-content:space-between;align-items:center;gap:12px}
-#home header b{font:800 28px Gabarito,system-ui,sans-serif}
+#home header b{font:800 28px Gabarito,system-ui,sans-serif;display:flex;align-items:center;gap:8px}#home header b svg{width:38px;height:40px;flex:none}
 #hero{display:grid;gap:14px}
 #crowd{display:flex;justify-content:center;margin:0 -6px -4px}
 #crowd span{width:27%;max-width:170px;margin:0 -1.5%}#crowd svg{display:block;width:100%}
