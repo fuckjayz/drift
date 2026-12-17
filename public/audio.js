@@ -19,7 +19,7 @@ registerProcessor('mic', class extends AudioWorkletProcessor {
     for (let i = 0; i < N; i++) { e += this.f[i] ** 2; out[i] = enc(this.f[i]); }
     this.n = 0; const loud = Math.sqrt(e / N) > .006;
     if (loud) { if (!this.hold && this.prev) this.port.postMessage({ a: this.prev }); this.hold = 12; }
-    if (this.hold) { this.hold--; this.port.postMessage({ a: out, loud }); this.prev = null; } else this.prev = out;
+    if (this.hold) { this.hold--; this.port.postMessage({ a: out, loud, lvl: Math.sqrt(e / N) * 2 }); this.prev = null; } else this.prev = out;
   }
 });
 

@@ -47,7 +47,8 @@ Change these under `vars` in `wrangler.jsonc`.
 - One Durable Object runs every room, so there is a ceiling on how many people can be on at once. It hasn't been measured on Cloudflare. A much bigger site would need one object per room.
 - Each person talking sends 25 messages a second, and Cloudflare counts 20 of those as one request. If you pass the free plan's daily limit, live rooms stop until 00:00 UTC. Move to the paid plan before a public launch.
 - Live rooms are in memory, so a restart closes them. Bans and reports are saved.
-- A room holds 150 people with 6 on stage.
+- A room holds 150 people with 12 mics. Anyone can join and talk without asking. If all 12 are taken, the person who has been muted longest gives theirs up.
+- The host can remove people or end the room, but can't mute anyone. When the host leaves, the room ends.
 - A ban follows the browser. Someone determined can still get back in, so have a person on `/admin` whenever the site is busy.
 - The age check is a button, not proof.
 - Get legal advice on internet calling, online speech and privacy rules where you launch.

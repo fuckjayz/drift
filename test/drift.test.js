@@ -25,7 +25,7 @@ async function person(s, { ip = '10.0.0.' + ++n, agent = 'Test', dev = randomByt
 }
 const host = async (s, o, title = 'A test room') => { const h = await person(s, o); h.do('create', { topic: 'fun', title }); await until(() => h.you()?.role === 'speaker', 'host on stage'); return h; };
 const enter = async (p, id) => { p.do('join', { id }); await until(() => p.room?.id === id, 'joined'); return p; };
-const climb = async (h, p) => { p.do('raise'); await until(() => h.room.hands.length); h.do('invite', { pid: p.you().pid }); await until(() => p.you().invited); p.do('stage'); await until(() => p.you().role === 'speaker'); };
+const talk = async p => { p.do('mute', { on: false }); await until(() => p.you().role === 'speaker' && !p.you().muted, 'unmuted'); };
 
 test('bad input never takes the site down', async () => {
   const s = await site();
@@ -33,7 +33,7 @@ test('bad input never takes the site down', async () => {
   await raw('GET // HTTP/1.1'); await raw('GET /%00 HTTP/1.1'); await raw('GET /%zz HTTP/1.1');
   const p = await person(s);
   p.do('create', { topic: 'fun', title: { toString: 1, valueOf: 1 } });
-  for (const x of ['null', '[]', '{', '"x"', '{"op":"__proto__"}', '{"op":"toString"}', '{"op":"vote"}', '{"op":"invite","pid":{}}', '{"op":"got","n":"x"}']) p.ws.send(x);
+  for (const x of ['null', '[]', '{', '"x"', '{"op":"__proto__"}', '{"op":"toString"}', '{"op":"vote"}', '{"op":"remove","pid":{}}', '{"op":"got","n":"x"}']) p.ws.send(x);
   p.ws.send(Buffer.alloc(9)); p.ws.send(Buffer.alloc(640));
   await pause(1100); p.do('create', { topic: 'fun', title: 'Still here' }); await until(() => p.room);
   assert.equal(await (await fetch(`http://127.0.0.1:${s.port}/health`)).text(), 'ok');
@@ -50,8 +50,10 @@ test('pages, headers and link previews', async () => {
 
 test('voice reaches everyone else, and slow listeners are skipped', async () => {
   const s = await site(), h = await host(s), a = await enter(await person(s), h.room.id);
+  await until(() => a.you().role === 'speaker'); assert.ok(a.you().muted, 'nobody joins with a live mic');
   a.ws.send(Buffer.alloc(640)); h.ws.send(Buffer.alloc(640, 7)); await until(() => a.voice.length);
   assert.equal(a.voice[0].length, 641); assert.equal(a.voice[0][1], 7); assert.equal(h.voice.length, 0);
+  await talk(a); a.ws.send(Buffer.alloc(640, 9)); await until(() => h.voice.length); // no permission needed from the host
   for (let i = 0; i < 10; i++) { for (let k = 0; k < 30; k++) h.ws.send(Buffer.alloc(640)); await pause(1010); }
   assert.equal(a.voice.length, 250); // never confirmed hearing anything
   a.do('got', { n: 250 }); await pause(50); h.ws.send(Buffer.alloc(640)); await until(() => a.voice.length === 251);
@@ -59,41 +61,61 @@ test('voice reaches everyone else, and slow listeners are skipped', async () => 
 
 test('a ban hits the browser, not everyone on the same IP address', async () => {
   const s = await site(), ip = '20.0.0.1', agent = 'iPhone', neighbour = await person(s, { ip, agent });
-  const bad = await host(s, { ip, agent }), id = bad.room.id, extra = await person(s);
-  await enter(extra, id); await climb(bad, extra);
+  const h = await host(s), id = h.room.id, bad = await enter(await person(s, { ip, agent }), id); await talk(bad);
   for (let i = 0; i < 2; i++) { const r = await enter(await person(s), id); r.do('report', { pid: bad.you().pid, reason: 'Spam or a scam' }); r.do('report', { pid: bad.you().pid, reason: 'Spam or a scam' }); }
   await pause(150); assert.ok(bad.room, 'two people are not enough');
   const third = await enter(await person(s), id); third.do('report', { pid: bad.you().pid, reason: 'Spam or a scam' }); await until(() => !bad.room);
   neighbour.do('create', { topic: 'fun', title: 'I did nothing' }); await until(() => neighbour.room);
   const again = await person(s, { ip, agent, dev: bad.dev }); again.do('join', { id }); await until(() => again.said.some(t => /reports against you/.test(t)));
-  const sneaky = await enter(await person(s, { ip, agent }), id); sneaky.do('raise'); await until(() => sneaky.said.some(t => /can't speak/.test(t)));
-  const other = await enter(await person(s, { ip, agent: 'Android' }), id); other.do('raise'); await until(() => other.you().hand);
+  const sneaky = await enter(await person(s, { ip, agent }), id); sneaky.do('mute', { on: false }); await until(() => sneaky.said.some(t => /can't speak/.test(t)));
+  const other = await enter(await person(s, { ip, agent: 'Android' }), id); await talk(other);
   const s2 = await site({}, 0, s.store), back = await person(s2, { dev: bad.dev }); back.do('create', { topic: 'fun', title: 'After restart' });
   await until(() => back.said.length); assert.ok(!back.room, 'bans survive a restart');
 });
 
 test('someone the host removed cannot come back in a new tab', async () => {
-  const s = await site(), h = await host(s), b = await enter(await person(s), h.room.id); await climb(h, b);
+  const s = await site(), h = await host(s), b = await enter(await person(s), h.room.id); await talk(b);
   h.do('remove', { pid: b.you().pid }); await until(() => !b.room);
   const tab = await person(s, { ip: b.ip, dev: b.dev }); tab.do('join', { id: h.room.id }); await until(() => tab.said.includes('You were removed from that room.')); assert.ok(!tab.room);
-  const hidden = await enter(await person(s, { ip: b.ip }), h.room.id); hidden.do('raise'); await until(() => hidden.said.some(t => /can't speak/.test(t)));
+  const hidden = await enter(await person(s, { ip: b.ip }), h.room.id); hidden.do('mute', { on: false }); await until(() => hidden.said.some(t => /can't speak/.test(t)));
 });
 
-test('the nightly room has no host, and free places go in order', async () => {
-  const hour = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Dubai', hour: 'numeric', hourCycle: 'h23' }).format(new Date()));
-  const s = await site({ NIGHTLY_HOUR: String(hour) }), one = await person(s), id = (await until(() => [...one.rooms.values()].find(r => r.nightly))).id, all = [];
-  for (let i = 0; i < 6; i++) { const p = await enter(await person(s), id); p.do('raise'); await until(() => p.you().invited); p.do('stage'); await until(() => p.you().role === 'speaker'); all.push(p); }
-  assert.ok(!all[0].you().host); all[0].do('remove', { pid: all[1].you().pid }); all[0].do('endroom'); await pause(200); assert.ok(all[1].room);
-  const p = await enter(await person(s), id), q = await enter(await person(s), id);
-  p.do('raise'); await until(() => p.you().hand); q.do('raise'); await until(() => q.you().hand);
-  all[3].do('step'); await until(() => p.you().invited); await pause(150); assert.ok(!q.you().invited); p.do('decline'); await until(() => q.you().invited);
-  const s2 = await site({ NIGHTLY_HOUR: String(hour) }), x = await person(s2); await until(() => x.rooms.has(id), 'same link after a restart');
+const thisHour = () => Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Dubai', hour: 'numeric', hourCycle: 'h23' }).format(new Date()));
+test('the nightly room has no host and outlives everyone in it', async () => {
+  const s = await site({ NIGHTLY_HOUR: String(thisHour()) }), one = await person(s), id = (await until(() => [...one.rooms.values()].find(r => r.nightly))).id;
+  await enter(one, id); await talk(one); const two = await enter(await person(s), id); await talk(two);
+  assert.ok(!one.you().host); one.do('remove', { pid: two.you().pid }); one.do('endroom'); await pause(200); assert.ok(two.room);
+  one.do('leave'); await pause(200); assert.ok(two.room);
+  const s2 = await site({ NIGHTLY_HOUR: String(thisHour()) }), x = await person(s2); await until(() => x.rooms.has(id), 'same link after a restart');
 });
 
-test('a full stage does not strand anyone', async () => {
-  const s = await site(), h = await host(s); for (let i = 0; i < 5; i++) await climb(h, await enter(await person(s), h.room.id));
-  const late = await enter(await person(s), h.room.id); late.do('raise'); await until(() => h.room.hands.length); h.do('invite', { pid: late.you().pid });
-  await until(() => h.said.includes('The stage is full right now.')); await pause(150); assert.ok(late.you().hand && !late.you().invited);
+test('when the host leaves, the room ends for everyone and leaves the list', async () => {
+  const s = await site(), watcher = await person(s);
+  for (const how of ['leave', 'endroom', 'switch', 'bye']) {
+    const h = await host(s), a = await enter(await person(s), h.room.id), id = h.room.id; await talk(a); await until(() => watcher.rooms.has(id));
+    if (how === 'switch') { const o = await host(s); h.do('join', { id: o.room.id }); } else if (how === 'bye') { h.do('bye'); h.ws.close(); } else h.do(how);
+    if (how === 'bye') { await until(() => !watcher.rooms.has(id), 'hidden from the list at once'); for (let i = 0; i < 4 && a.room; i++) await pause(2300); } else await until(() => !a.room, how);
+    assert.ok(!a.room, how); assert.ok(a.said.some(t => /host (left|ended)/.test(t))); await until(() => !watcher.rooms.has(id), 'gone from the list');
+  }
+});
+
+test('a host who goes to another app for a moment keeps the room', async () => {
+  const s = await site(), h = await host(s), a = await enter(await person(s), h.room.id); h.do('away', { on: true }); await pause(50); h.ws.close(); await pause(9000); assert.ok(a.room);
+  const back = await person(s, { token: h.token, dev: h.dev }); await until(() => back.room); assert.ok(back.you().host);
+});
+
+test('only the host can remove people, and nobody can mute someone else', async () => {
+  const s = await site(), h = await host(s), a = await enter(await person(s), h.room.id), b = await enter(await person(s), h.room.id); await talk(a);
+  b.do('remove', { pid: a.you().pid }); b.do('endroom'); h.do('mute', { on: true, pid: a.you().pid }); await pause(250); assert.ok(a.room && !a.you().muted);
+  h.do('remove', { pid: a.you().pid }); await until(() => !a.room); assert.ok(b.room);
+});
+
+test('twelve mics, then a line', async () => {
+  const s = await site(), h = await host(s), all = []; for (let i = 0; i < 11; i++) { const p = await enter(await person(s), h.room.id); await talk(p); all.push(p); }
+  const p = await enter(await person(s), h.room.id), q = await enter(await person(s), h.room.id); assert.equal(p.you().role, 'listener');
+  p.do('mute', { on: false }); await until(() => p.you().hand); q.do('mute', { on: false }); await until(() => q.you().hand); assert.ok(p.said.some(t => /in line/.test(t)));
+  all[3].do('leave'); await until(() => p.you().role === 'speaker' && !p.you().muted); await pause(200); assert.ok(q.you().hand);
+  const names = h.room.speakers.map(x => x.name); assert.equal(new Set(names).size, 12); assert.ok(names.every(x => /^[A-Z][a-z]+[A-Z][a-z]+\d+$/.test(x)), names.join());
 });
 
 test('votes extend a room, even alone, but not forever', async () => {
